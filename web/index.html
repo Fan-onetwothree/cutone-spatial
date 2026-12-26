@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>少摆一站 · CUT ONE — 高德空间去重与路网决策台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111827'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='800' fill='%23f5f4f0'%3EC1%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">C1</div>
+      <div class="brand-title">少摆一站 <span class="ver-badge">v3.2</span></div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="主视图">
+      <button class="nav-tab active" data-view="theater">杭州沙盘</button>
+      <button class="nav-tab" data-view="audit">容斥审计</button>
+      <button class="nav-tab" data-view="national">全国探索</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btn-open-copilot" class="btn btn-sm btn-accent" title="打开空间对话助手，支持多轮追问与地图同步">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <span>问答助手</span>
+      </button>
+      <button id="btn-open-telemetry" class="btn btn-sm" title="查看实时调用日志、28项千舆任务溯源、安全扫描与 CLI/MCP 复用命令">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>数据与日志</span>
+      </button>
+      <button id="btn-tour" class="btn btn-sm btn-primary" title="60 秒自动演示核心分析流程">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>功能导览</span>
+      </button>
+      <button id="btn-export-brief" class="btn btn-sm" title="导出当前分析状态的一页纸打印简报">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>简报</span>
+      </button>
+      <button id="btn-theme" class="btn btn-sm btn-icon" aria-label="切换明暗主题" title="切换浅色 / 深色主题">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: HANGZHOU 3D SANDBOX + DECISION RAIL -->
+  <main id="view-theater" class="view active">
+    <div class="theater-layout">
+      <section class="map-stage">
+        <div id="amap-container"></div>
+
+        <!-- Slim, uncluttered single-row floating map toolbar -->
+        <div class="map-overlay-top">
+          <div class="map-top-left">
+            <div class="map-toolbar">
+              <div class="scale-switch" role="group" aria-label="3D 棱柱高度口径">
+                <button id="btn-pillar-total" class="scale-btn active" type="button">单站总热度</button>
+                <button id="btn-pillar-excl" class="scale-btn" type="button">独有客群</button>
+              </div>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <div class="popover-anchor">
+                <button id="btn-layers-menu" class="toolbar-btn" type="button" aria-expanded="false" aria-controls="layers-popover">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                  <span>图层</span>
+                </button>
+                <div id="layers-popover" class="layers-popover" hidden>
+                  <div class="pop-group-title">基础图层</div>
+                  <div class="pop-grid">
+                    <button class="chip-toggle on" data-layer="isoWater"><span class="dot" style="background:#1450a3"></span>15min剔水圈</button>
+                    <button class="chip-toggle on" data-layer="aoi"><span class="dot" style="background:#0f766e"></span>商圈AOI</button>
+                    <button class="chip-toggle on" data-layer="probes"><span class="dot" style="background:#08694d"></span>12处走廊入口</button>
+                    <button class="chip-toggle on" data-layer="pillars"><span class="dot" style="background:#b42318"></span>3D棱柱</button>
+                  </div>
+                  <div class="pop-group-title" style="margin-top:8px">对照与扩展</div>
+                  <div class="pop-grid">
+                    <button class="chip-toggle" data-layer="isoRaw"><span class="dot" style="background:#0284c7"></span>西湖未剔水</button>
+                    <button class="chip-toggle" data-layer="circle1km"><span class="dot" style="background:#64748b"></span>1km传统圆</button>
+                    <button class="chip-toggle-ext" id="btn-toggle-hz5-layer" title="在地图上叠加实采的 D·钱江新城万象城 与 E·吴山广场 15min 剔水圈"><span class="dot" style="background:#7c3aed"></span>5站扩展(D/E)</button>
+                  </div>
+                </div>
+              </div>
+              <button id="btn-hz5-quick" class="toolbar-btn" type="button" title="叠加实采的 D·钱江新城万象城 与 E·吴山广场">
+                <span class="dot" style="background:#7c3aed"></span>
+                <span>5站扩展</span>
+              </button>
+            </div>
+            <div id="pillar-mode-hint" class="pillar-hint">当前柱高：单站 15 分钟剔水圈去重设备数</div>
+          </div>
+
+          <div class="map-kpi-ribbon">
+            <div class="ribbon-metric">
+              <div class="lbl">观测窗口</div>
+              <div id="ribbon-window" class="val">12/14–12/20</div>
+            </div>
+            <div class="ribbon-metric">
+              <div class="lbl" id="ribbon-abc-lbl">三站并集去重</div>
+              <div id="ribbon-abc" class="val">—</div>
+            </div>
+            <div class="ribbon-metric">
+              <div class="lbl">剔除西湖水面</div>
+              <div id="ribbon-water" class="val" style="color:var(--blue)">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="background:#1450a3"></span>推荐保留</span>
+            <span class="legend-item"><span class="swatch" style="background:#8a5200"></span>建议撤除/独有</span>
+            <span class="legend-item"><span class="swatch" style="background:#b42318"></span>选中撤站/淘汰</span>
+            <span class="legend-item"><span class="swatch" style="background:#0f766e"></span>商圈AOI</span>
+            <span class="legend-item"><span class="dot-sm" style="background:#08694d"></span>15min可达入口</span>
+            <span class="legend-item"><span class="dot-sm" style="background:#8a5200"></span>&gt;15min入口</span>
+            <button id="btn-toggle-note" class="link-btn" type="button">口径说明</button>
+          </div>
+          <div id="map-note-detail" class="map-note" style="display:none">
+            全部集合运算采用同批同窗（2026-12-14 至 12-20，7 个自然日）高德千舆 crowd_aggregate_profile 去重设备数（GCJ-02）。12 处走廊入口可达阈值固定为 15 分钟步行，与散场地铁红线相互独立；点击地图圆点可查看至三站实测步行时长。15 分钟步行圈对应腹地曝光量，不等于门店成交量。
+          </div>
+        </div>
+      </section>
+
+      <aside class="decision-rail">
+        <!-- Dual-Track Switch -->
+        <div class="domain-switch-bar" role="tablist" aria-label="业务场景切换">
+          <button class="domain-tab active" data-domain="commercial" role="tab" aria-selected="true">商业选址 · 成本与去重</button>
+          <button class="domain-tab" data-domain="social" role="tab" aria-selected="false">城市便民 · 15分钟银发驿站</button>
+        </div>
+
+        <!-- Civic Senior-Service Equity Card (Shown in Civic Track) -->
+        <div id="social-equity-card" class="card social-card" style="display:none">
+          <div class="card-head">
+            <span class="card-kicker" style="color:var(--green)">15 分钟生活圈 · 银发便民公平</span>
+            <span id="social-score-pill" class="pill green num">公平分 —</span>
+          </div>
+          <h2 class="card-h2">15 分钟社区银发便民服务驿站均衡布点</h2>
+          <p class="card-sub">复用高德千舆 <strong>60+ 银发人群画像</strong> 与 12 处公共入口最远步行公平，避免热门商圈重复建站。</p>
+          <div id="social-equity-body" style="margin-top:8px"></div>
+        </div>
+
+        <!-- Step 1: Cut One Interactive Challenge -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-kicker">01 · 撤站模拟与方案对比</span>
+            <span id="compute-ms-pill" class="pill blue num">0.0 ms</span>
+          </div>
+          <h1 id="step1-title" class="card-title">三选二方案推演：撤掉哪一站损失最小？</h1>
+          <p id="step1-sub" class="card-sub">点击任一候选站模拟撤除，左侧 3D 棱柱将按<strong>同一比例尺收缩</strong>至该站不可替代的独有客群。</p>
+
+          <div id="cut-grid" class="cut-grid"></div>
+
+          <div id="verdict-box" class="verdict-box">
+            <div class="verdict-headline">点击上方任一候选站，查看撤站后的精确去重对比与算式核验。</div>
+            <div class="verdict-delta">基于三站全部 7 个非空联盟的高德千舆实采去重计数，即时给出最优保留组合。</div>
+          </div>
+
+          <!-- Collapsible Advanced Scenario Controls -->
+          <details class="adv-controls" id="adv-controls">
+            <summary class="adv-summary">
+              <span>场景约束与反事实参数</span>
+              <span id="adv-summary-pills" class="adv-pills">留2站 · 全量客群 · 等成本</span>
+            </summary>
+            <div class="adv-body">
+              <div class="ctrl-grid">
+                <div class="ctrl-block">
+                  <div class="ctrl-label" id="lbl-budget">预算名额（站数 k）</div>
+                  <div class="seg-group" id="budget-seg" role="group" aria-labelledby="lbl-budget">
+                    <button class="seg-btn" data-k="1">留 1 站</button>
+                    <button class="seg-btn active" data-k="2">留 2 站</button>
+                    <button class="seg-btn" data-k="3">全开 3 站</button>
+                  </div>
+                </div>
+                <div class="ctrl-block">
+                  <label class="ctrl-label" for="audience-select">目标客群</label>
+                  <select id="audience-select"></select>
+                </div>
+              </div>
+
+              <div class="ctrl-grid" style="margin-top:10px">
+                <div class="ctrl-block">
+                  <label class="ctrl-label" for="cost-preset-select">场地成本权重</label>
+                  <select id="cost-preset-select"></select>
+                </div>
+                <div class="ctrl-block">
+                  <div class="ctrl-label" id="lbl-opt">排序目标</div>
+                  <div class="seg-group" id="opt-seg" role="group" aria-labelledby="lbl-opt">
+                    <button class="seg-btn active" data-opt="coverage">覆盖优先</button>
+                    <button class="seg-btn" data-opt="roi">性价比优先</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ctrl-block" style="margin-top:10px">
+                <div class="ctrl-label" id="lbl-require">锁定存量已开门店（必留站，最多 k 站）</div>
+                <div class="seg-group" id="require-seg" role="group" aria-labelledby="lbl-require">
+                  <button class="seg-btn" data-require="A">锁定 A·湖滨</button>
+                  <button class="seg-btn" data-require="B">锁定 B·嘉里</button>
+                  <button class="seg-btn" data-require="C">锁定 C·武林</button>
+                </div>
+              </div>
+
+              <div class="ctrl-block" style="margin-top:10px">
+                <div class="ctrl-label" id="lbl-disable">模拟某站点不可用</div>
+                <div class="seg-group" id="disable-seg" role="group" aria-labelledby="lbl-disable">
+                  <button class="seg-btn" data-disable="A">禁用 A</button>
+                  <button class="seg-btn" data-disable="B">禁用 B</button>
+                  <button class="seg-btn" data-disable="C">禁用 C</button>
+                  <button class="seg-btn" id="btn-reset-disable">全部重置</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Step 2: Live Official Amap MCP Walk Redline -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-kicker">02 · 地铁步行红线核验</span>
+            <span id="mcp-status-pill" class="pill">红线：未启用</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div>
+              <div style="font-weight:700;font-size:13.5px" id="walk-redline-title">散场步行红线：未启用（拖动滑块即时预演）</div>
+              <div style="font-size:12px;color:var(--ink-3);margin-top:2px">实测至最近地铁口：A 2.6 分 · C 3.1 分 · B 4.0 分</div>
+            </div>
+            <button id="btn-run-mcp" class="btn btn-primary btn-sm" style="white-space:nowrap">实时核验路网</button>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:10px">
+            <span class="num" style="font-size:12px;color:var(--ink-3)">2.0m</span>
+            <input id="walk-limit-slider" aria-label="散场步行到地铁口红线分钟" type="range" min="2" max="10" step="0.5" value="3.5" />
+            <span class="num" style="font-size:12px;color:var(--ink-3)">10.0m</span>
+            <button id="btn-clear-walk" class="btn btn-sm" style="white-space:nowrap">取消红线</button>
+          </div>
+          <details class="mcp-details" id="mcp-details">
+            <summary class="mcp-summary">查看实时高德 MCP 路网请求回执</summary>
+            <div id="mcp-terminal" class="mcp-terminal">
+              <div class="mcp-line"><span class="mcp-dim">拖动滑块可基于实测步行时长即时重算；点击「实时核验路网」直连高德官方 MCP 校验并绘制步行轨迹。</span></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Step 3: Amap Personal Map Takeaway -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-kicker">03 · 高德踏勘地图交付</span>
+            <span id="pm-combo-pill" class="pill green">组合 —</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="font-size:12.5px;color:var(--ink-2)">7 组非空联盟均已配齐真实 <code>poiId</code> 与本地离线矢量二维码。</div>
+            <button id="btn-live-pm" class="btn btn-sm" style="white-space:nowrap">刷新踏勘码</button>
+          </div>
+          <div id="qr-container" class="qr-wrap">
+            <div>
+              <div id="qr-box" class="qr-box"></div>
+              <div style="font-size:12px;color:var(--ink-3);text-align:center;margin-top:5px">高德 App 扫码直达</div>
+            </div>
+            <div>
+              <div id="pm-title" style="font-weight:800;font-size:14px">—</div>
+              <div id="pm-points" style="font-size:12.5px;color:var(--ink-2);margin-top:4px;line-height:1.5"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px">
+                <a id="pm-schema-link" class="btn btn-sm btn-primary" href="#" target="_blank" rel="noopener">高德 App 打开</a>
+                <a id="pm-web-link" class="btn btn-sm" href="#" target="_blank" rel="noopener">网页版(微信兼容)</a>
+                <button id="btn-copy-plan" class="btn btn-sm">复制地址</button>
+                <button id="btn-export-csv" class="btn btn-sm" title="导出 Excel / 飞书多维表可用 CSV">导出 CSV</button>
+                <button id="btn-copy-share-url" class="btn btn-sm" title="复制携带当前全部参数的分享链接">分享状态</button>
+              </div>
+              <ul class="checklist">
+                <li>核验场地主出入口与指定地铁口方位一致</li>
+                <li>核验物业许可、供电与防雨棚条件</li>
+                <li>晚峰实测散场至地铁口步行顺畅度</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commercial Unit Economics & Effective Offline CPM Card -->
+        <div id="roi-card" class="card">
+          <div class="card-head">
+            <span class="card-kicker">单店成本测算 · 实效 CPM 与保本门槛</span>
+            <span id="roi-save-pill" class="pill green num">立省 —</span>
+          </div>
+          <div id="roi-card-sub" style="font-size:12.5px;color:var(--ink-2)">按 15 分钟步行圈全量去重曝光量核算每万触达成本、增开被撤站边际溢价及盈亏平衡日单。</div>
+          <div class="roi-inputs">
+            <label>单站成本(万) <input id="roi-unit-cost" type="number" min="1" max="500" step="1" value="12" /></label>
+            <label>毛利率(%) <input id="roi-gm" type="number" min="5" max="100" step="5" value="65" /></label>
+            <label>客单价(元) <input id="roi-aov" type="number" min="5" max="10000" step="2" value="68" /></label>
+          </div>
+          <div id="roi-metrics-grid" class="roi-metrics-grid"></div>
+          <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span style="font-size:12px;color:var(--ink-3)">口径说明：去重设备数为腹地曝光量，保本单量按设定毛利反推</span>
+            <button id="btn-copy-feishu-md" class="btn btn-sm" style="white-space:nowrap">复制汇报卡片</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- VIEW 2: MATH AUDIT CHAMBER -->
+  <main id="view-audit" class="view">
+    <div class="audit-wrap">
+      <div class="cert-banner">
+        <div>
+          <div class="card-kicker">数据一致性核验与集合公理复核</div>
+          <div style="font-size:18px;font-weight:800;margin-top:2px">精确集合容斥与高德同源口径证书</div>
+          <div id="cert-sub" style="font-size:13px;color:var(--ink-2);margin-top:3px">正在加载同源高德千舆联盟计数…</div>
+        </div>
+        <div id="cert-checks" class="cert-checks"></div>
+      </div>
+
+      <!-- DUAL-CITY WATER BARRIER & 5-SITE ONLINE CELF -->
+      <div class="audit-grid-2" id="v3-dual-city-section">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">双城地理水障实证 · 杭州西湖 × 上海黄浦江</div>
+              <div class="card-h2">1km 欧氏画圆跨江重叠 vs 千舆 15 分钟剔水步行圈</div>
+            </div>
+            <span id="sh-barrier-pill" class="pill blue num">加载中…</span>
+          </div>
+          <div id="shanghai-barrier-wrap" style="font-size:13px">正在加载上海黄浦江实测几何数据…</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">多站扩展实测 · 杭州 5 站在线 CELF 懒惰贪心</div>
+              <div class="card-h2">ACD (211.90万) 边际增量达 ABC 的 8.56 倍（双基线核算）</div>
+            </div>
+            <span id="hz5-celf-pill" class="pill green num">加载中…</span>
+          </div>
+          <div id="hz5-celf-wrap" style="font-size:13px">正在加载杭州 5 站在线 CELF 记录…</div>
+        </div>
+      </div>
+
+      <div class="audit-grid-2">
+        <!-- Floating Bridge Waterfall + Hybrid Fence Replacement -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">01 · 四阶桥接瀑布恒等式与临水误差</div>
+              <div class="card-h2">从「1km 欧氏画圆直加」到「15 分钟剔水步行圈最优解」</div>
+            </div>
+            <span class="pill green">精确闭合 · 0 误差</span>
+          </div>
+          <div id="waterfall-svg-wrap"></div>
+          <div id="hybrid-audit-box" style="margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);font-size:13px"></div>
+        </div>
+
+        <!-- 7-Region Venn Partition + Naive Pairwise Error Toggle + Shapley -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">02 · 7 格互斥分区与三重交集纠偏</div>
+              <div class="card-h2">为什么仅靠两两重合矩阵会算错第 3 站净增量？</div>
+            </div>
+            <button id="btn-toggle-naive" class="btn btn-sm">对比两两扣重误差</button>
+          </div>
+          <div id="naive-demo-banner" style="padding:10px 12px;border-radius:7px;background:var(--amber-soft);color:var(--amber);font-size:13px;font-weight:600"></div>
+          <div id="venn-bars" class="venn-bars"></div>
+          <div id="shapley-box" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px"></div>
+        </div>
+      </div>
+
+      <div class="audit-grid-2">
+        <!-- 3x3 Dual-Triangle Matrix -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">03 · 3×3 双三角重合矩阵</div>
+              <div class="card-h2">上三角：真实设备重合 Jaccard ｜ 下三角：步行圈面积 Jaccard</div>
+            </div>
+          </div>
+          <p class="card-sub" style="margin-bottom:10px">几何面积相交不等于客群重合。千舆精确去重揭示跨站共享比例，且不把共访关系臆断为因果迁移。</p>
+          <div id="matrix-wrap" class="table-scroll"></div>
+          <div id="loo-bound-box" style="margin-top:10px;padding:10px 12px;border-radius:7px;background:var(--surface-2);font-size:12.5px;color:var(--ink-2)"></div>
+        </div>
+
+        <!-- 4-Axis Pareto + Web Worker Dirichlet Monte Carlo -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">04 · 四维 Pareto 前沿与 2,000 次蒙特卡洛稳健性</div>
+              <div class="card-h2">实时联动多目标权衡（覆盖 × 可达 × 步行 × 成本）</div>
+            </div>
+            <span id="mc-ms-pill" class="pill blue num">Worker — ms</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <span id="audit4-context-pill" class="pill amber">当前联动：k=2 · 全量客群 · 等成本</span>
+            <button id="btn-toggle-rent-audit" class="btn btn-sm btn-primary">切换差异租金模型</button>
+          </div>
+          <div id="pareto-table-wrap" class="table-scroll"></div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px">
+            <div>
+              <label for="sl-wcov" style="font-size:12px;font-weight:700">覆盖 <span id="lbl-wcov" class="num">40%</span></label>
+              <input id="sl-wcov" type="range" min="0" max="100" value="40" />
+            </div>
+            <div>
+              <label for="sl-wreach" style="font-size:12px;font-weight:700">入口可达 <span id="lbl-wreach" class="num">25%</span></label>
+              <input id="sl-wreach" type="range" min="0" max="100" value="25" />
+            </div>
+            <div>
+              <label for="sl-wwalk" style="font-size:12px;font-weight:700">步行速度 <span id="lbl-wwalk" class="num">15%</span></label>
+              <input id="sl-wwalk" type="range" min="0" max="100" value="15" />
+            </div>
+            <div>
+              <label for="sl-wcost" style="font-size:12px;font-weight:700">成本效率 <span id="lbl-wcost" class="num">20%</span></label>
+              <input id="sl-wcost" type="range" min="0" max="100" value="20" />
+            </div>
+          </div>
+          <div id="mc-result-wrap" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <!-- 05: Honest Structural Delta Chart & Qianyu Demographics -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-kicker">05 · 人群画像结构对比</div>
+            <div class="card-h2">年龄结构高度相近（印证 69.1% 重叠池），职业差异集中于 AC（JS 为 AB 的 7.0 倍）</div>
+          </div>
+          <div id="js-pills" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        </div>
+        <div class="audit-grid-2" style="margin-top:8px">
+          <div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px">职业结构净差（C·武林广场 − A·湖滨银泰，百分点 pp 与估算人群差）</div>
+            <div id="demo-delta-chart"></div>
+            <div id="demo-gender-strip" style="margin-top:10px"></div>
+          </div>
+          <div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px">前 8 职业占比对照（含 C−A 净差）与商圈 AOI 面积</div>
+            <div id="demo-occ-table" class="table-scroll"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="audit-grid-2">
+        <!-- 06: CELF Lazy Greedy Scalability -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">06 · 大规模候选池 CELF 扩展验证</div>
+              <div class="card-h2">候选池增至 20–200 站时，懒惰贪心如何压降查询成本</div>
+            </div>
+            <span id="celf-ratio-pill" class="pill green num">逼近比 —</span>
+          </div>
+          <div id="celf-steps-wrap" style="font-size:13px"></div>
+        </div>
+
+        <!-- 07: Cross-API Parity & Honest Disclosure -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-kicker">07 · 跨接口口径漂移实测与使用边界</div>
+              <div class="card-h2">为什么不将 single_location_profile 与 crowd_aggregate_profile 混算</div>
+            </div>
+            <span class="pill amber">同源口径纪律</span>
+          </div>
+          <div id="parity-audit-wrap" style="font-size:13px"></div>
+        </div>
+      </div>
+
+      <!-- 08: Method Comparison -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-kicker">08 · 方法对比</div>
+            <div class="card-h2">单点热力问答基线 vs 多点组合去重与实时路网引擎</div>
+          </div>
+          <span class="pill blue">方法边界对照</span>
+        </div>
+        <div id="platform-vs-formb-wrap" class="table-scroll" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 3: NATIONAL LIVE MCP EXPLORER (UNIFIED 2-6 SITE FORM) -->
+  <main id="view-national" class="view">
+    <div class="national-layout">
+      <aside class="national-panel">
+        <div>
+          <div class="card-kicker">全国实时空间分析 · 高德官方 MCP + 异步千舆等时圈</div>
+          <h2 style="margin:4px 0;font-size:18px;font-weight:800">全国任意城市 · 2–6 站路网与业态评估</h2>
+          <p class="card-sub">实时调用高德官方 MCP 与 500m 业态雷达（同业竞品、写字楼、住宅），按「供需承载 × 地铁可达 × 空间防互吃」综合求解，支持一键异步绘制千舆 15 分钟剔水等时圈。</p>
+        </div>
+
+        <div>
+          <div class="ctrl-label">示例城市与多场景模板</div>
+          <div class="preset-chips" id="city-presets">
+            <button class="btn btn-sm" data-city="北京" data-cat="潮玩" data-k="2" data-q="三里屯太古里,国贸商城,朝阳大悦城">北京 · 朝阳三商圈</button>
+            <button class="btn btn-sm" data-city="上海" data-cat="咖啡" data-k="2" data-q="静安寺,南京西路兴业太古汇,陆家嘴正大广场">上海 · 静安陆家嘴</button>
+            <button class="btn btn-sm" data-city="成都" data-cat="奶茶" data-k="2" data-q="春熙路,成都太古里,天府广场">成都 · 春熙太古里</button>
+            <button class="btn btn-sm" data-city="深圳" data-cat="充电站" data-k="2" data-q="深圳万象天地,海岸城购物中心,福田COCO Park,深圳北站">深圳 · 4点超充布点</button>
+            <button class="btn btn-sm" data-city="广州" data-cat="社区" data-k="2" data-q="天河城,广州太古汇,珠江新城花城广场,越秀公园">广州 · 4点银发驿站</button>
+          </div>
+        </div>
+
+        <div class="card card-tint" style="padding:13px">
+          <div class="ctrl-grid" style="margin-top:0">
+            <div class="ctrl-block">
+              <label class="ctrl-label" for="nat-city">目标城市</label>
+              <input id="nat-city" type="text" value="上海" placeholder="如：上海、北京、成都" />
+            </div>
+            <div class="ctrl-block">
+              <label class="ctrl-label" for="nat-category">500m 业态 / 设施品类</label>
+              <select id="nat-category">
+                <option value="咖啡">咖啡 / 精品咖啡</option>
+                <option value="奶茶">茶饮 / 奶茶</option>
+                <option value="潮玩">潮玩 / 买手店</option>
+                <option value="餐厅">品质餐饮</option>
+                <option value="充电站">新能源充电站</option>
+                <option value="社区">社区便民 / 银发驿站</option>
+                <option value="药店">药店 / 零售医药</option>
+                <option value="书店">书店 / 文创</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ctrl-block" style="margin-top:9px">
+            <label class="ctrl-label" for="nat-sites-input">候选地点列表（支持 2–6 个，逗号或换行分隔）</label>
+            <textarea id="nat-sites-input" rows="3" placeholder="输入 2–6 个同城候选地点，每行一个或用逗号分隔">静安寺
+南京西路兴业太古汇
+陆家嘴正大广场</textarea>
+          </div>
+
+          <div class="ctrl-grid" style="margin-top:8px">
+            <div class="ctrl-block">
+              <label class="ctrl-label" for="nat-budget-k">计划保留站数 k</label>
+              <select id="nat-budget-k">
+                <option value="1">留 1 站</option>
+                <option value="2" selected>留 2 站</option>
+                <option value="3">留 3 站</option>
+                <option value="4">留 4 站</option>
+              </select>
+            </div>
+            <div class="ctrl-block">
+              <label class="ctrl-label" for="nat-walk-limit">地铁步行红线（分钟，留空不限）</label>
+              <input id="nat-walk-limit" type="number" min="1" max="30" step="0.5" placeholder="不限" />
+            </div>
+          </div>
+
+          <button id="btn-run-national" class="btn btn-primary" style="width:100%;margin-top:10px">开始实时分析</button>
+        </div>
+
+        <div id="nat-results"></div>
+        <div id="nat-terminal" class="mcp-terminal" style="display:none"></div>
+      </aside>
+      <section style="position:relative">
+        <div id="national-map"></div>
+        <div id="nat-empty-cta" class="nat-empty-cta">
+          <div style="font-size:16px;font-weight:800">全国任意城市 · 实时路网与业态评估</div>
+          <div style="font-size:13px;color:var(--ink-2);margin-top:5px">选择左侧示例或输入任意 2–6 个同城地点，实时获取 POI 坐标消歧、最近地铁步行时长、500m 业态雷达与防互吃组合推荐。</div>
+          <button id="btn-nat-quickstart" class="btn btn-primary btn-sm" style="margin-top:12px">运行上海 3 商圈示例</button>
+        </div>
+        <div class="nat-legend">
+          <span class="legend-item"><span class="swatch" style="background:#b42318"></span>≤1.2km 高重叠</span>
+          <span class="legend-item"><span class="swatch" style="background:#1450a3"></span>&gt;1.2km 步行互补</span>
+          <span class="legend-item"><span class="swatch-dash" style="border-color:#0f766e"></span>跨区驾车路线</span>
+          <span class="legend-item"><span class="swatch" style="background:#08694d"></span>千舆 15min 剔水圈</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- TOP-LEVEL 6-ACT TOUR HUD (visible cleanly across ALL views, never hides on Audit!) -->
+  <div id="tour-hud" class="tour-hud" aria-live="polite">
+    <div class="tour-hud-top">
+      <span id="tour-act-badge" class="pill blue">步骤 1 / 6</span>
+      <strong id="tour-act-title">单站热度错觉</strong>
+      <div style="margin-left:auto;display:flex;gap:6px">
+        <button id="btn-tour-next" class="btn btn-sm btn-primary">下一步</button>
+        <button id="btn-tour-stop" class="btn btn-sm btn-ghost-dark">结束导览</button>
+      </div>
+    </div>
+    <div id="tour-act-caption" class="tour-hud-caption">正在演示核心分析流程…</div>
+    <div class="tour-progress-track"><div id="tour-progress-bar" class="tour-progress-bar"></div></div>
+  </div>
+
+  <!-- DOCKABLE SLIDE-OVER SPATIAL ASSISTANT DRAWER (Flush over Right Rail on View 1!) -->
+  <aside id="copilot-drawer" class="copilot-drawer" role="dialog" aria-label="空间问答助手" aria-modal="false">
+    <div class="copilot-head">
+      <div class="copilot-title-row">
+        <div style="font-weight:800;font-size:15px">空间问答助手</div>
+        <span id="copilot-engine-badge" class="pill blue" style="font-size:11.5px">内置空间引擎</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button id="btn-copilot-llm-cfg" class="btn btn-sm" title="可选配置 HTTPS OpenAI 兼容大模型接口（仅当前会话内存生效，不落盘）">模型设置</button>
+        <button id="btn-copilot-clear" class="btn btn-sm" title="清空当前对话记录">清空</button>
+        <button id="btn-close-copilot" class="btn btn-sm">收起</button>
+      </div>
+    </div>
+
+    <div id="copilot-llm-panel" class="copilot-llm-panel" style="display:none">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--ink-2)">可选接入 HTTPS OpenAI 兼容模型启用多步工具调用（仅当前浏览器内存生效，刷新即清除）</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <input id="llm-cfg-base" type="text" placeholder="Base URL（仅限 https://）" />
+        <input id="llm-cfg-model" type="text" placeholder="模型名（如 deepseek-chat）" />
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input id="llm-cfg-key" type="password" placeholder="API Key（仅本会话内存有效）" style="flex:1" />
+        <button id="btn-llm-cfg-save" class="btn btn-sm btn-primary">应用</button>
+        <button id="btn-llm-cfg-clear" class="btn btn-sm">清除</button>
+      </div>
+    </div>
+
+    <div class="copilot-presets" id="agent-presets">
+      <button class="chip-prompt" data-q="为什么撤嘉里中心不撤湖滨银泰？">为什么撤嘉里不撤湖滨？</button>
+      <button class="chip-prompt" data-q="切换15分钟银发便民服务驿站模式，评估最优布点">15分钟银发便民驿站</button>
+      <button class="chip-prompt" data-q="展示杭州5站真数据CELF省积分实测与上海黄浦江跨江水障对比">5站CELF 与上海黄浦江</button>
+      <button class="chip-prompt" data-q="测算一下商业快闪少摆一站的实效CPM、19倍边际溢价与保本单量">实效CPM与保本测算</button>
+      <button class="chip-prompt" data-q="深圳南山万象天地、海岸城、福田COCO Park开茶饮怎么选">深圳三商圈茶饮实查</button>
+    </div>
+
+    <div id="agent-feed" class="copilot-feed">
+      <div class="copilot-welcome">
+        <strong>支持多轮追问与地图同步联动</strong><br/>
+        • 归因查询：<em>“为什么撤嘉里不撤湖滨？”</em><br/>
+        • 约束推演：<em>“把步行红线改成 4.5 分钟会淘汰谁？”</em><br/>
+        • 跨城分析：<em>“上海静安寺、新天地、陆家嘴开两家奶茶怎么选？”</em>
+      </div>
+    </div>
+
+    <div class="copilot-footer">
+      <input id="agent-input" type="text" maxlength="400" aria-label="向空间问答助手提问" placeholder="输入选址问题或继续追问…" />
+      <button id="btn-agent-send" class="btn btn-primary btn-sm" style="white-space:nowrap">发送</button>
+    </div>
+  </aside>
+
+  <!-- UNIFIED 4-TAB TELEMETRY, 28-TASK EVIDENCE, SECURITY & REUSE DRAWER -->
+  <div id="telemetry-drawer" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="调用日志、数据溯源与复用指南">
+    <div class="drawer" style="width:min(860px,96vw)">
+      <div class="card-head">
+        <div>
+          <div class="card-kicker">系统审计 · 数据溯源 · 开发复用</div>
+          <h3 style="margin:2px 0;font-size:17px">调用日志、28 项千舆任务溯源与复用台</h3>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button id="btn-refresh-telemetry" class="btn btn-sm">刷新</button>
+          <button id="btn-close-telemetry" class="btn btn-sm">关闭</button>
+        </div>
+      </div>
+      <div class="seg-group" id="tel-tabs" style="margin-top:10px">
+        <button class="seg-btn active" data-teltab="live">实时调用日志</button>
+        <button class="seg-btn" data-teltab="evidence">数据溯源 (28项)</button>
+        <button class="seg-btn" data-teltab="audit">安全与质量检查</button>
+        <button class="seg-btn" data-teltab="eco">CLI / MCP 复用</button>
+      </div>
+      <div id="tel-tab-live" class="tel-pane active" style="margin-top:14px"></div>
+      <div id="tel-tab-evidence" class="tel-pane" style="display:none;margin-top:14px"></div>
+      <div id="tel-tab-audit" class="tel-pane" style="display:none;margin-top:14px"></div>
+      <div id="tel-tab-eco" class="tel-pane" style="display:none;margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Container -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+  <script src="/v3_enhancements.js"></script>
+</body>
+</html>

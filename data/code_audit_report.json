@@ -1,0 +1,198 @@
+{
+  "generated_at": "2026-12-26T06:47:58.439077+00:00",
+  "version": "3.0.0",
+  "overall_status": "PASS",
+  "summary": {
+    "files_scanned": 17,
+    "missing_files": [],
+    "total_lines": 11064,
+    "total_python_functions": 165,
+    "syntax_errors": 0,
+    "secret_or_pii_leaks": 0,
+    "unsafe_ast_calls": 0,
+    "third_party_dependencies": [],
+    "zero_dependency_runtime": true,
+    "amap_stack_verified_count": 8,
+    "amap_stack_total": 8
+  },
+  "amap_capabilities_verified": {
+    "qianyu_open_api": true,
+    "amap_official_mcp": true,
+    "amap_web_api_v3": true,
+    "amap_js_loca_2": true,
+    "ssrf_https_ip_guard": true,
+    "cutone_cli": true,
+    "cutone_mcp_server": true,
+    "cutone_agent_skill": true
+  },
+  "security_scan": {
+    "secret_leaks_count": 0,
+    "secret_leaks": [],
+    "unsafe_ast_count": 0,
+    "unsafe_ast_calls": []
+  },
+  "files": [
+    {
+      "file": "app/spatial_math.py",
+      "lines": 1237,
+      "bytes": 57124,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 20,
+      "classes": 0,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "app/amap_clients.py",
+      "lines": 509,
+      "bytes": 21548,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 23,
+      "classes": 5,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "app/llm_agent.py",
+      "lines": 398,
+      "bytes": 18307,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 7,
+      "classes": 1,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "app/qr_svg.py",
+      "lines": 361,
+      "bytes": 11193,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 14,
+      "classes": 0,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "app/server.py",
+      "lines": 2145,
+      "bytes": 122285,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 39,
+      "classes": 3,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "cutone_cli.py",
+      "lines": 559,
+      "bytes": 27814,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 29,
+      "classes": 2,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "cutone_mcp_server.py",
+      "lines": 259,
+      "bytes": 13351,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 13,
+      "classes": 2,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "scripts/collect_custom_city.py",
+      "lines": 126,
+      "bytes": 6131,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 3,
+      "classes": 0,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "web/index.html",
+      "lines": 659,
+      "bytes": 39587,
+      "leaks": []
+    },
+    {
+      "file": "web/styles.css",
+      "lines": 730,
+      "bytes": 32107,
+      "leaks": []
+    },
+    {
+      "file": "web/app.js",
+      "lines": 2466,
+      "bytes": 121346,
+      "leaks": []
+    },
+    {
+      "file": "web/v3_enhancements.js",
+      "lines": 826,
+      "bytes": 43299,
+      "leaks": []
+    },
+    {
+      "file": "web/worker_mc.js",
+      "lines": 128,
+      "bytes": 4123,
+      "leaks": []
+    },
+    {
+      "file": "tests/test_spatial_math.py",
+      "lines": 232,
+      "bytes": 12941,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 4,
+      "classes": 2,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "tests/test_server_e2e.py",
+      "lines": 286,
+      "bytes": 13136,
+      "leaks": [],
+      "syntax_ok": true,
+      "syntax_error": null,
+      "functions": 13,
+      "classes": 1,
+      "unsafe_calls": [],
+      "third_party_imports": []
+    },
+    {
+      "file": "skills/cutone-spatial/SKILL.md",
+      "lines": 87,
+      "bytes": 6498,
+      "leaks": []
+    },
+    {
+      "file": "README.md",
+      "lines": 56,
+      "bytes": 6063,
+      "leaks": []
+    }
+  ]
+}
